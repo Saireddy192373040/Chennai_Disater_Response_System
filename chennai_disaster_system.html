@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Chennai ADPRS — AI Disaster Prediction & Response System</title>
+
+<!-- ═══════════════════════════════════════════════════════════
+     S T Y L E S
+═══════════════════════════════════════════════════════════ -->
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:        #05090f;
+  --surf:      #0b1120;
+  --surf2:     #0f1929;
+  --surf3:     #131e30;
+  --bdr:       #1a2740;
+  --bdr2:      #243450;
+  --accent:    #0ea5e9;
+  --accent2:   #38bdf8;
+  --gold:      #f59e0b;
+  --safe:      #15803d;
+  --safe-l:    #166534;
+  --safe-g:    rgba(21,128,61,.4);
+  --mod:       #b45309;
+  --mod-l:     #92400e;
+  --mod-g:     rgba(180,83,9,.5);
+  --hi:        #b91c1c;
+  --hi-l:      #991b1b;
+  --hi-g:      rgba(185,28,28,.55);
+  --crit:      #7c2d12;
+  --water:     #1e3a5f;
+  --water-l:   #1d4ed8;
+  --river:     #1e40af;
+  --road:      #1e293b;
+  --txt:       #e2e8f0;
+  --txt2:      #94a3b8;
+  --txt3:      #64748b;
+  --font:      'Times New Roman', Times, serif;
+  --r:         5px;
+  --tr:        .4s ease;
+}
+
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--txt);font-size:14px;line-height:1.55;overflow-x:hidden}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px}
+
+/* ── LAYOUT ── */
+.shell{display:grid;grid-template-rows:56px 1fr 36px;min-height:100vh}
+
+/* ── HEADER ── */
+header{
+  background:var(--surf);
+  border-bottom:1px solid var(--bdr);
+  padding:0 24px;
+  display:flex;align-items:center;gap:16px;
+  position:sticky;top:0;z-index:200;
+}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-badge{
+  width:34px;height:34px;border-radius:7px;
+  background:linear-gradient(135deg,#7f1d1d,#b91c1c,#f59e0b);
+  display:grid;place-items:center;font-size:18px;
+  box-shadow:0 0 14px rgba(185,28,28,.5);
+}
+.logo h1{font-size:1rem;letter-spacing:.04em;color:var(--txt)}
+.logo sub{font-size:.65rem;color:var(--txt3);letter-spacing:.08em;text-transform:uppercase;display:block}
+
+.hdr-mid{flex:1;display:flex;justify-content:center;gap:24px}
+.stat-chip{
+  display:flex;align-items:center;gap:6px;
+  font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:var(--txt3);
+}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.dot.green{background:var(--safe);animation:blink 2s infinite}
+.dot.red  {background:var(--hi);  animation:blink 1s infinite}
+.dot.amber{background:var(--gold);animation:blink 1.5s infinite}
+.dot.blue {background:var(--accent);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+.hdr-right{display:flex;align-items:center;gap:10px}
+#clock{font-size:.75rem;color:var(--txt2);font-family:var(--font);letter-spacing:.04em}
+.season-badge{
+  font-size:.65rem;padding:3px 10px;border-radius:12px;letter-spacing:.08em;
+  border:1px solid var(--bdr2);color:var(--gold);background:rgba(245,158,11,.08);
+  text-transform:uppercase;
+}
+
+/* ── MAIN ── */
+main{
+  display:grid;
+  grid-template-columns:230px 1fr 270px;
+  grid-template-rows:auto 1fr;
+  gap:0;
+  overflow:hidden;
+}
+
+/* ── LEFT PANEL ── */
+.left-panel{
+  grid-row:1/3;
+  background:var(--surf);
+  border-right:1px solid var(--bdr);
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+}
+.lp-section{padding:14px 14px 10px;border-bottom:1px solid var(--bdr)}
+.lp-title{
+  font-size:.65rem;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--txt3);margin-bottom:10px;display:flex;align-items:center;gap:6px
+}
+.lp-title::before{content:'';flex:1;height:1px;background:var(--bdr)}
+
+/* zone list */
+.zone-list{display:flex;flex-direction:column;gap:3px}
+.zone-item{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 8px;border-radius:var(--r);
+  cursor:pointer;transition:var(--tr);
+  border:1px solid transparent;
+  font-size:.8rem;
+}
+.zone-item:hover{background:var(--surf3);border-color:var(--bdr2)}
+.zone-item.selected{background:rgba(14,165,233,.08);border-color:rgba(14,165,233,.3)}
+.zone-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.zone-name{flex:1;color:var(--txt2)}
+.zone-risk-badge{
+  font-size:.6rem;padding:2px 6px;border-radius:10px;letter-spacing:.05em;
+  text-transform:uppercase;font-weight:bold;
+}
+.rb-safe  {background:rgba(21,128,61,.2); color:#4ade80}
+.rb-low   {background:rgba(234,179,8,.12);color:#fde047}
+.rb-mod   {background:rgba(180,83,9,.2);  color:#fb923c}
+.rb-high  {background:rgba(185,28,28,.25);color:#f87171}
+.rb-crit  {background:rgba(124,45,18,.4); color:#fca5a5;animation:blink .8s infinite}
+
+/* control buttons */
+.btn-stack{display:flex;flex-direction:column;gap:6px}
+.btn{
+  font-family:var(--font);font-size:.8rem;
+  padding:8px 12px;border-radius:var(--r);
+  border:1px solid var(--bdr2);background:var(--surf3);
+  color:var(--txt);cursor:pointer;
+  display:flex;align-items:center;gap:7px;
+  transition:var(--tr);letter-spacing:.03em;width:100%;
+}
+.btn:hover{background:var(--surf2);border-color:var(--bdr);}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.primary{
+  background:linear-gradient(135deg,#0c2a4a,#0369a1);
+  border-color:var(--accent);color:#fff;
+  box-shadow:0 0 12px rgba(14,165,233,.2);
+}
+.btn.danger{
+  background:linear-gradient(135deg,#450a0a,#b91c1c);
+  border-color:var(--hi);color:#fff;
+  box-shadow:0 0 12px rgba(185,28,28,.25);
+}
+.btn.warn{
+  background:linear-gradient(135deg,#451a03,#b45309);
+  border-color:var(--gold);color:#fff;
+}
+.btn.reset{color:var(--txt3);font-size:.75rem;justify-content:center}
+.btn-icon{font-size:1rem}
+
+/* weather widget */
+.weather-box{
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;
+}
+.w-item{
+  background:var(--surf3);border:1px solid var(--bdr);
+  border-radius:var(--r);padding:8px;text-align:center;
+}
+.w-val{font-size:1.1rem;color:var(--accent2);font-weight:bold}
+.w-lbl{font-size:.62rem;color:var(--txt3);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+
+/* rivers legend */
+.river-legend{display:flex;flex-direction:column;gap:4px;font-size:.75rem;color:var(--txt2)}
+.rl-item{display:flex;align-items:center;gap:8px}
+.rl-line{height:3px;width:24px;border-radius:2px}
+
+/* ── MAP AREA ── */
+.map-area{
+  grid-row:1/3;
+  display:flex;flex-direction:column;
+  background:var(--bg);
+  overflow:hidden;
+  position:relative;
+}
+.map-toolbar{
+  padding:10px 14px;
+  background:var(--surf);
+  border-bottom:1px solid var(--bdr);
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.map-toolbar .tb-label{font-size:.7rem;color:var(--txt3);letter-spacing:.08em;text-transform:uppercase}
+.layer-btn{
+  font-family:var(--font);font-size:.72rem;
+  padding:4px 10px;border-radius:12px;
+  border:1px solid var(--bdr2);background:var(--surf3);
+  color:var(--txt2);cursor:pointer;transition:var(--tr);
+}
+.layer-btn.active{background:rgba(14,165,233,.15);border-color:var(--accent);color:var(--accent2)}
+
+#map-canvas-wrap{
+  flex:1;
+  position:relative;
+  overflow:hidden;
+}
+#map-canvas{
+  display:block;
+  width:100%;height:100%;
+}
+
+/* zone tooltip */
+#zone-tooltip{
+  position:absolute;
+  background:rgba(11,17,32,.95);
+  border:1px solid var(--bdr2);
+  border-radius:6px;
+  padding:10px 14px;
+  font-size:.78rem;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity .2s;
+  z-index:50;
+  min-width:180px;
+  backdrop-filter:blur(6px);
+}
+#zone-tooltip.show{opacity:1}
+.tt-name{font-size:.9rem;color:var(--txt);margin-bottom:4px}
+.tt-row{display:flex;justify-content:space-between;gap:16px;color:var(--txt3);margin-top:2px}
+.tt-val{color:var(--txt2)}
+
+/* scan overlay */
+#scan-line{
+  position:absolute;left:0;right:0;
+  height:2px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  box-shadow:0 0 12px var(--accent);
+  top:0;opacity:0;pointer-events:none;z-index:10;
+  transition:none;
+}
+
+/* ── RIGHT PANEL ── */
+.right-panel{
+  grid-row:1/3;
+  background:var(--surf);
+  border-left:1px solid var(--bdr);
+  display:flex;flex-direction:column;
+  overflow-y:auto;
+}
+
+.rp-section{padding:12px 14px;border-bottom:1px solid var(--bdr)}
+
+.rp-title{
+  font-size:.65rem;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--txt3);margin-bottom:10px;display:flex;align-items:center;gap:6px;
+}
+.rp-title::after{content:'';flex:1;height:1px;background:var(--bdr)}
+
+/* alert box */
+.alert-frame{
+  border-radius:var(--r);padding:12px;
+  border-left:3px solid var(--txt3);
+  background:var(--surf3);
+  transition:var(--tr);
+}
+.alert-frame.safe  {border-color:var(--safe);background:rgba(21,128,61,.06)}
+.alert-frame.low   {border-color:#ca8a04;background:rgba(202,138,4,.07)}
+.alert-frame.mod   {border-color:var(--mod);background:rgba(180,83,9,.08)}
+.alert-frame.high  {border-color:var(--hi);background:rgba(185,28,28,.1)}
+.alert-frame.crit  {border-color:#ef4444;background:rgba(239,68,68,.12);animation:critPulse 1s infinite}
+@keyframes critPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.3)}50%{box-shadow:0 0 0 6px rgba(239,68,68,0)}}
+
+.alert-sev{
+  font-size:.65rem;letter-spacing:.14em;text-transform:uppercase;
+  font-weight:bold;margin-bottom:4px;
+}
+.alert-sev.safe{color:#4ade80}
+.alert-sev.low {color:#fde047}
+.alert-sev.mod {color:#fb923c}
+.alert-sev.high{color:#f87171}
+.alert-sev.crit{color:#fca5a5;animation:blink .6s infinite}
+.alert-msg{font-size:.8rem;color:var(--txt2);line-height:1.5}
+
+/* data rows */
+.drow{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:5px 0;border-bottom:1px solid rgba(30,39,64,.5);
+  font-size:.8rem;
+}
+.drow:last-child{border:none}
+.dl{color:var(--txt3)}
+.dv{color:var(--accent2);font-weight:bold}
+.dv.red{color:#f87171}
+.dv.amber{color:#fbbf24}
+.dv.green{color:#4ade80}
+
+/* progress bar */
+.prog-wrap{margin-top:6px}
+.prog-lbl{font-size:.7rem;color:var(--txt3);margin-bottom:4px;display:flex;justify-content:space-between}
+.prog-track{height:6px;background:var(--bdr);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width .8s ease}
+.prog-fill.safe{background:var(--safe)}
+.prog-fill.mod {background:linear-gradient(90deg,var(--safe),var(--mod))}
+.prog-fill.hi  {background:linear-gradient(90deg,var(--mod),var(--hi))}
+.prog-fill.crit{background:linear-gradient(90deg,var(--hi),#ef4444)}
+
+/* response units table */
+.unit-table{width:100%;border-collapse:collapse;font-size:.76rem}
+.unit-table th{text-align:left;color:var(--txt3);font-weight:normal;padding:4px 6px;border-bottom:1px solid var(--bdr)}
+.unit-table td{padding:5px 6px;color:var(--txt2);border-bottom:1px solid rgba(30,39,64,.3)}
+.unit-table tr:last-child td{border:none}
+.unit-status{
+  display:inline-block;padding:2px 7px;border-radius:10px;
+  font-size:.62rem;letter-spacing:.05em;text-transform:uppercase;
+}
+.us-standby{background:rgba(14,165,233,.12);color:var(--accent2)}
+.us-deployed{background:rgba(180,83,9,.2);color:#fb923c;animation:blink .8s infinite}
+.us-enroute {background:rgba(185,28,28,.2);color:#f87171;animation:blink .6s infinite}
+.us-arrived {background:rgba(21,128,61,.2);color:#4ade80}
+
+/* event log */
+#event-log{
+  display:flex;flex-direction:column;gap:4px;
+  max-height:200px;overflow-y:auto;
+}
+.log-entry{
+  display:grid;grid-template-columns:58px 1fr;gap:6px;
+  font-size:.74rem;animation:slideIn .25s ease;
+}
+@keyframes slideIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1}}
+.lt{color:var(--accent);flex-shrink:0}
+.lm{color:var(--txt2);line-height:1.4}
+.lm.warn{color:#fbbf24}
+.lm.crit{color:#f87171}
+.lm.ok  {color:#4ade80}
+
+/* prediction timeline */
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:10px;padding:6px 0;border-left:2px solid var(--bdr);margin-left:6px;padding-left:12px;position:relative}
+.tl-item::before{
+  content:'';position:absolute;left:-5px;top:12px;
+  width:8px;height:8px;border-radius:50%;
+  background:var(--bdr2);border:2px solid var(--bdr);
+}
+.tl-item.active::before{background:var(--hi);border-color:var(--hi);animation:blink .8s infinite}
+.tl-item.done::before{background:var(--safe);border-color:var(--safe)}
+.tl-time{font-size:.68rem;color:var(--txt3);flex-shrink:0;padding-top:1px}
+.tl-text{font-size:.76rem;color:var(--txt2)}
+
+/* ── FOOTER ── */
+footer{
+  background:var(--surf);border-top:1px solid var(--bdr);
+  padding:0 20px;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:.68rem;color:var(--txt3);letter-spacing:.04em;
+  grid-column:1/-1;
+}
+.footer-links{display:flex;gap:20px}
+.footer-links span{cursor:default}
+.footer-links span:hover{color:var(--txt2)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1100px){
+  main{grid-template-columns:200px 1fr 240px}
+}
+@media(max-width:850px){
+  main{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+  .left-panel,.right-panel{grid-row:auto;max-height:340px}
+  .map-area{grid-row:auto;min-height:400px}
+  #map-canvas{min-height:380px}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ═══════ HEADER ═══════ -->
+<header>
+  <div class="logo">
+    <div class="logo-badge">🌊</div>
+    <div>
+      <h1>Chennai ADPRS</h1>
+      <sub>AI Disaster Prediction &amp; Response System</sub>
+    </div>
+  </div>
+
+  <div class="hdr-mid">
+    <div class="stat-chip"><div class="dot green" id="sys-dot"></div><span id="sys-status">SYSTEM NOMINAL</span></div>
+    <div class="stat-chip"><div class="dot blue"></div><span id="monsoon-stat">NE MONSOON ACTIVE</span></div>
+    <div class="stat-chip"><div class="dot amber" id="rain-dot"></div><span id="rain-stat">RAINFALL: 48mm/day</span></div>
+  </div>
+
+  <div class="hdr-right">
+    <div class="season-badge" id="season-badge">Northeast Monsoon</div>
+    <div id="clock">--:--:--</div>
+  </div>
+</header>
+
+<!-- ═══════ MAIN ═══════ -->
+<main>
+
+  <!-- ── LEFT PANEL ── -->
+  <div class="left-panel">
+
+    <div class="lp-section">
+      <div class="lp-title">Controls</div>
+      <div class="btn-stack">
+        <button class="btn primary" id="btn-predict">
+          <span class="btn-icon">🤖</span> Run AI Prediction
+        </button>
+        <button class="btn danger" id="btn-respond" disabled>
+          <span class="btn-icon">🚨</span> Deploy Response Units
+        </button>
+        <button class="btn warn" id="btn-monsoon">
+          <span class="btn-icon">🌧</span> Simulate Monsoon Surge
+        </button>
+        <button class="btn" id="btn-heatmap">
+          <span class="btn-icon">🌡</span> Toggle Heatmap
+        </button>
+        <button class="btn reset" id="btn-reset">↺ Reset All Zones</button>
+      </div>
+    </div>
+
+    <div class="lp-section">
+      <div class="lp-title">Live Weather — Chennai</div>
+      <div class="weather-box">
+        <div class="w-item"><div class="w-val" id="w-temp">32°C</div><div class="w-lbl">Temp</div></div>
+        <div class="w-item"><div class="w-val" id="w-humid">88%</div><div class="w-lbl">Humidity</div></div>
+        <div class="w-item"><div class="w-val" id="w-rain">48mm</div><div class="w-lbl">Rainfall</div></div>
+        <div class="w-item"><div class="w-val" id="w-wind">24km/h</div><div class="w-lbl">Wind</div></div>
+      </div>
+    </div>
+
+    <div class="lp-section">
+      <div class="lp-title">Zones — Click to Select</div>
+      <div class="zone-list" id="zone-list"></div>
+    </div>
+
+    <div class="lp-section">
+      <div class="lp-title">Water Bodies</div>
+      <div class="river-legend">
+        <div class="rl-item"><div class="rl-line" style="background:#1d4ed8"></div>Adyar River</div>
+        <div class="rl-item"><div class="rl-line" style="background:#2563eb"></div>Cooum River</div>
+        <div class="rl-item"><div class="rl-line" style="background:#1e40af"></div>Buckingham Canal</div>
+        <div class="rl-item"><div class="rl-line" style="background:#164e63"></div>Pallikaranai Marsh</div>
+        <div class="rl-item"><div class="rl-line" style="background:#0891b2"></div>Bay of Bengal</div>
+      </div>
+    </div>
+
+    <div class="lp-section">
+      <div class="lp-title">Map Legend</div>
+      <div class="river-legend">
+        <div class="rl-item"><div class="rl-line" style="background:var(--safe);height:10px;border-radius:2px"></div>Safe Zone</div>
+        <div class="rl-item"><div class="rl-line" style="background:#ca8a04;height:10px;border-radius:2px"></div>Low Risk</div>
+        <div class="rl-item"><div class="rl-line" style="background:var(--mod);height:10px;border-radius:2px"></div>Moderate Risk</div>
+        <div class="rl-item"><div class="rl-line" style="background:var(--hi);height:10px;border-radius:2px"></div>High Risk</div>
+        <div class="rl-item"><div class="rl-line" style="background:#7c2d12;height:10px;border-radius:2px"></div>Critical</div>
+      </div>
+    </div>
+
+  </div><!-- /left-panel -->
+
+  <!-- ── MAP ── -->
+  <div class="map-area">
+    <div class="map-toolbar">
+      <span class="tb-label">Layers:</span>
+      <button class="layer-btn active" data-layer="risk">Risk</button>
+      <button class="layer-btn" data-layer="flood">Flood Depth</button>
+      <button class="layer-btn" data-layer="infra">Infrastructure</button>
+      <button class="layer-btn active" data-layer="labels">Zone Labels</button>
+      <button class="layer-btn active" data-layer="water">Water Bodies</button>
+    </div>
+    <div id="map-canvas-wrap">
+      <canvas id="map-canvas"></canvas>
+      <div id="scan-line"></div>
+      <div id="zone-tooltip">
+        <div class="tt-name" id="tt-name">—</div>
+        <div class="tt-row"><span>Risk Level</span><span class="tt-val" id="tt-risk">—</span></div>
+        <div class="tt-row"><span>Flood Prone</span><span class="tt-val" id="tt-flood">—</span></div>
+        <div class="tt-row"><span>Population</span><span class="tt-val" id="tt-pop">—</span></div>
+        <div class="tt-row"><span>Elevation</span><span class="tt-val" id="tt-elev">—</span></div>
+        <div class="tt-row"><span>Nearest Hosp.</span><span class="tt-val" id="tt-hosp">—</span></div>
+      </div>
+    </div>
+  </div><!-- /map-area -->
+
+  <!-- ── RIGHT PANEL ── -->
+  <div class="right-panel">
+
+    <div class="rp-section">
+      <div class="rp-title">Active Alert</div>
+      <div class="alert-frame" id="alert-frame">
+        <div class="alert-sev" id="alert-sev">STANDBY</div>
+        <div class="alert-msg" id="alert-msg">No active prediction. Press <em>Run AI Prediction</em> to analyse current conditions.</div>
+      </div>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-title">Prediction Output</div>
+      <div class="drow"><span class="dl">Disaster Type</span><span class="dv" id="d-type">—</span></div>
+      <div class="drow"><span class="dl">Probability</span><span class="dv" id="d-prob">—</span></div>
+      <div class="drow"><span class="dl">Season Factor</span><span class="dv amber" id="d-season">—</span></div>
+      <div class="drow"><span class="dl">Critical Zones</span><span class="dv red" id="d-crit">0</span></div>
+      <div class="drow"><span class="dl">High-Risk Zones</span><span class="dv red" id="d-high">0</span></div>
+      <div class="drow"><span class="dl">Moderate Zones</span><span class="dv amber" id="d-mod">0</span></div>
+      <div class="drow"><span class="dl">Est. Affected Pop.</span><span class="dv" id="d-pop">—</span></div>
+      <div class="prog-wrap">
+        <div class="prog-lbl"><span>Risk Index</span><span id="prog-pct">0%</span></div>
+        <div class="prog-track"><div class="prog-fill safe" id="prog-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-title">Response Units</div>
+      <table class="unit-table">
+        <thead><tr><th>Unit</th><th>Agency</th><th>Status</th></tr></thead>
+        <tbody id="unit-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="rp-section">
+      <div class="rp-title">Prediction Timeline</div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+
+    <div class="rp-section" style="flex:1;display:flex;flex-direction:column;gap:0">
+      <div class="rp-title">Event Log</div>
+      <div id="event-log"></div>
+    </div>
+
+  </div><!-- /right-panel -->
+</main>
+
+<!-- ═══════ FOOTER ═══════ -->
+<footer>
+  <span>Chennai ADPRS v3.0 — Simulation Mode Only — Data is AI-generated for demonstration purposes</span>
+  <div class="footer-links">
+    <span>NDRF Zone IV</span>
+    <span>TNSDMA</span>
+    <span>GCC Emergency Ops</span>
+    <span id="footer-date"></span>
+  </div>
+</footer>
+
+</div><!-- /shell -->
+
+<!-- ═══════════════════════════════════════════════════════════
+     J A V A S C R I P T
+═══════════════════════════════════════════════════════════ -->
+<script>
+/*
+ * ================================================================
+ *  Chennai ADPRS — AI Disaster Prediction & Response System
+ *  Realistic simulation based on Chennai's geography, flood history,
+ *  and actual disaster response agencies.
+ * ================================================================
+ */
+
+// ── CHENNAI ZONE DATA ───────────────────────────────────────────
+// Each zone reflects real Chennai localities with actual flood-prone
+// characteristics from the historic 2015 flood and other events.
+const ZONES = [
+  // id, name, x%, y%, flood-prone(0-1), elevation(m), population, hospital, baseRisk(0-4)
+  {id:'anna-nagar',   name:'Anna Nagar',      x:.18,y:.22, fp:.25,elev:12, pop:350000, hosp:'Kavery Hospital',         base:0},
+  {id:'kilpauk',      name:'Kilpauk',          x:.28,y:.18, fp:.35,elev:10, pop:120000, hosp:'Kilpauk Med. College',    base:1},
+  {id:'egmore',       name:'Egmore',           x:.33,y:.25, fp:.3, elev:8,  pop:90000,  hosp:'Stanley Govt. Hospital',  base:1},
+  {id:'tnagar',       name:'T. Nagar',         x:.28,y:.35, fp:.45,elev:7,  pop:420000, hosp:'Apollo Hospital',         base:1},
+  {id:'mylapore',     name:'Mylapore',         x:.36,y:.45, fp:.4, elev:6,  pop:160000, hosp:'MIOT International',      base:1},
+  {id:'adyar',        name:'Adyar',            x:.33,y:.58, fp:.85,elev:3,  pop:200000, hosp:'SIMS Hospital',           base:3},
+  {id:'velachery',    name:'Velachery',        x:.28,y:.65, fp:.9, elev:2,  pop:310000, hosp:'Apollo Spectra',          base:3},
+  {id:'tambaram',     name:'Tambaram',         x:.2, y:.78, fp:.55,elev:50, pop:280000, hosp:'Govt. Tambaram Hosp.',    base:2},
+  {id:'chromepet',    name:'Chromepet',        x:.25,y:.72, fp:.6, elev:20, pop:190000, hosp:'PSG Hospital',            base:2},
+  {id:'pallikaranai', name:'Pallikaranai',     x:.35,y:.72, fp:.95,elev:1,  pop:140000, hosp:'Chettinad Health City',   base:4},
+  {id:'sholinganallur',name:'Sholinganallur',  x:.45,y:.68, fp:.75,elev:4,  pop:180000, hosp:'Lifeline Hospital',       base:2},
+  {id:'perungudi',    name:'Perungudi',        x:.48,y:.62, fp:.7, elev:3,  pop:95000,  hosp:'Fortis Malar',            base:2},
+  {id:'guduvanchery', name:'Guduvanchery',     x:.28,y:.88, fp:.4, elev:40, pop:110000, hosp:'Govt. Guduvanchery',      base:1},
+  {id:'chromepet2',   name:'Pammal',           x:.18,y:.82, fp:.5, elev:30, pop:80000,  hosp:'St. Isabel Hospital',     base:2},
+  {id:'porur',        name:'Porur',            x:.1, y:.55, fp:.65,elev:5,  pop:210000, hosp:'Sri Ramachandra Hosp.',   base:2},
+  {id:'ambattur',     name:'Ambattur',         x:.1, y:.35, fp:.5, elev:15, pop:265000, hosp:'SRM Medical College',     base:1},
+  {id:'avadi',        name:'Avadi',            x:.08,y:.2,  fp:.3, elev:25, pop:345000, hosp:'Govt. Avadi Hospital',    base:0},
+  {id:'tondiarpet',   name:'Tondiarpet',       x:.42,y:.18, fp:.4, elev:7,  pop:175000, hosp:'Govt. Peripheral Hosp.', base:1},
+  {id:'royapuram',    name:'Royapuram',        x:.47,y:.22, fp:.6, elev:4,  pop:130000, hosp:'Govt. Royapuram Hosp.',  base:2},
+  {id:'marina',       name:'Marina / Triplicane',x:.43,y:.32,fp:.55,elev:5, pop:85000,  hosp:'Rajiv Gandhi Govt. Hosp.',base:2},
+  {id:'kotturpuram',  name:'Kotturpuram',      x:.4, y:.52, fp:.7, elev:4,  pop:65000,  hosp:'Fortis Malar',            base:2},
+  {id:'besant-nagar', name:'Besant Nagar',     x:.42,y:.6,  fp:.6, elev:5,  pop:75000,  hosp:'SIMS Hospital',           base:2},
+  {id:'thiruvanmiyur',name:'Thiruvanmiyur',    x:.46,y:.72, fp:.65,elev:4,  pop:100000, hosp:'Chettinad Health City',   base:2},
+  {id:'medavakkam',   name:'Medavakkam',       x:.38,y:.78, fp:.8, elev:2,  pop:170000, hosp:'Sree Balaji Med. Col.',   base:3},
+];
+
+// ── DISASTER TYPES (Chennai-specific) ───────────────────────────
+const DISASTERS = [
+  {
+    id:'flood', name:'Urban Flooding', icon:'🌊',
+    desc:'Cyclonic depression over Bay of Bengal causing intense rainfall. Adyar and Cooum rivers at danger mark.',
+    seasonBoost:{ne:1.6, sw:1.2, summer:.5, winter:.4},
+    affectedZones:['adyar','velachery','pallikaranai','kotturpuram','besant-nagar','perungudi','medavakkam'],
+  },
+  {
+    id:'cyclone', name:'Cyclonic Storm', icon:'🌀',
+    desc:'Deep depression over Bay of Bengal likely to intensify into cyclonic storm within 24 hours.',
+    seasonBoost:{ne:1.8, sw:.9, summer:.3, winter:.4},
+    affectedZones:['royapuram','tondiarpet','marina','thiruvanmiyur','besant-nagar','sholinganallur'],
+  },
+  {
+    id:'heatwave', name:'Severe Heat Wave', icon:'☀',
+    desc:'Heat index exceeding 45°C across the city. Urban heat island effect intensified by low wind speed.',
+    seasonBoost:{ne:.3, sw:.6, summer:1.9, winter:.2},
+    affectedZones:['tnagar','anna-nagar','ambattur','avadi','kilpauk','tambaram'],
+  },
+  {
+    id:'inundation', name:'Coastal Inundation', icon:'🏖',
+    desc:'Storm surge of 1.5–2.0m predicted along Chennai coastline due to offshore low pressure system.',
+    seasonBoost:{ne:1.4, sw:.8, summer:.4, winter:.5},
+    affectedZones:['marina','royapuram','tondiarpet','besant-nagar','thiruvanmiyur'],
+  },
+  {
+    id:'thunderstorm', name:'Severe Thunderstorm', icon:'⚡',
+    desc:'Squall line approaching from southwest. Gusts up to 80 km/h and lightning strikes expected.',
+    seasonBoost:{ne:.9, sw:1.5, summer:1.1, winter:.6},
+    affectedZones:['egmore','mylapore','tnagar','porur','ambattur','chromepet'],
+  },
+];
+
+// ── RESPONSE UNITS ───────────────────────────────────────────────
+const RESPONSE_UNITS = [
+  {id:'ndrf-1',  emoji:'⛑',  name:'NDRF Team Alpha', agency:'NDRF',       base:'Avadi Camp'},
+  {id:'ndrf-2',  emoji:'⛑',  name:'NDRF Team Beta',  agency:'NDRF',       base:'Tambaram Camp'},
+  {id:'sdrf-1',  emoji:'🚒',  name:'SDRF Unit 1',     agency:'TNSDMA',     base:'Koyambedu'},
+  {id:'fire-1',  emoji:'🚒',  name:'Fire Station 1',  agency:'TN Fire',    base:'Anna Nagar'},
+  {id:'amb-1',   emoji:'🚑',  name:'GH Ambulance',    agency:'GH Chennai', base:'Egmore'},
+  {id:'amb-2',   emoji:'🚑',  name:'Apollo Emergency',agency:'Apollo',     base:'T. Nagar'},
+  {id:'heli-1',  emoji:'🚁',  name:'Coast Guard Heli',agency:'Indian CG',  base:'Chennai Airport'},
+  {id:'boat-1',  emoji:'🚤',  name:'Rescue Boat Sq.',  agency:'Navy',       base:'Royapuram Port'},
+];
+
+// ── WATER BODY PATHS (as % of canvas) ───────────────────────────
+const WATER_BODIES = [
+  // Adyar River
+  {type:'river',color:'#1d4ed8',width:4,
+   pts:[{x:.05,y:.62},{x:.15,y:.60},{x:.25,y:.58},{x:.33,y:.57},{x:.38,y:.55},{x:.42,y:.55},{x:.48,y:.56},{x:.52,y:.58}]},
+  // Cooum River
+  {type:'river',color:'#2563eb',width:3,
+   pts:[{x:.05,y:.38},{x:.12,y:.36},{x:.2,y:.34},{x:.3,y:.33},{x:.38,y:.34},{x:.44,y:.36},{x:.5,y:.38}]},
+  // Buckingham Canal
+  {type:'canal',color:'#1e40af',width:2,
+   pts:[{x:.43,y:.18},{x:.44,y:.28},{x:.44,y:.38},{x:.45,y:.48},{x:.46,y:.58},{x:.47,y:.68},{x:.48,y:.75}]},
+  // Bay of Bengal coastline
+  {type:'sea',color:'#0891b2',width:1,
+   pts:[{x:.52,y:.05},{x:.52,y:.15},{x:.52,y:.25},{x:.52,y:.38},{x:.52,y:.50},{x:.52,y:.62},{x:.52,y:.75},{x:.52,y:.88}]},
+  // Pallikaranai Marsh fill (approximate)
+  {type:'marsh',color:'#164e63',width:6,
+   pts:[{x:.32,y:.73},{x:.36,y:.72},{x:.4,y:.72},{x:.44,y:.73},{x:.42,y:.76},{x:.36,y:.76},{x:.32,y:.73}]},
+];
+
+// ── ROADS ───────────────────────────────────────────────────────
+const ROADS = [
+  // GST Road
+  {color:'#334155',width:2,
+   pts:[{x:.22,y:.98},{x:.22,y:.85},{x:.22,y:.72},{x:.25,y:.6},{x:.3,y:.45},{x:.33,y:.32},{x:.35,y:.2}]},
+  // OMR
+  {color:'#334155',width:2,
+   pts:[{x:.45,y:.98},{x:.45,y:.82},{x:.46,y:.68},{x:.46,y:.55},{x:.46,y:.4},{x:.44,y:.28},{x:.43,y:.18}]},
+  // Anna Salai / Mt Road
+  {color:'#334155',width:1.5,
+   pts:[{x:.28,y:.35},{x:.32,y:.38},{x:.35,y:.42},{x:.38,y:.47},{x:.42,y:.52}]},
+  // Inner Ring Road
+  {color:'#293548',width:1.5,
+   pts:[{x:.1,y:.4},{x:.15,y:.3},{x:.25,y:.22},{x:.35,y:.2},{x:.42,y:.22},{x:.46,y:.3},{x:.48,y:.42},{x:.46,y:.55},{x:.4,y:.62},{x:.3,y:.65},{x:.2,y:.62},{x:.12,y:.55},{x:.1,y:.45}]},
+];
+
+// ── SEASON CONFIG ────────────────────────────────────────────────
+const month   = new Date().getMonth(); // 0-11
+const SEASON  = month>=9&&month<=11?'ne':month>=6&&month<=8?'sw':month>=3&&month<=5?'summer':'winter';
+const SEASON_NAMES = {ne:'Northeast Monsoon',sw:'Southwest Monsoon',summer:'Summer / Pre-monsoon',winter:'Winter / Dry Season'};
+const WEATHER_BY_SEASON = {
+  ne:   {temp:'28–32°C',humid:'88%',rain:'60–100mm',wind:'30km/h'},
+  sw:   {temp:'30–35°C',humid:'80%',rain:'20–50mm', wind:'20km/h'},
+  summer:{temp:'36–42°C',humid:'65%',rain:'5–10mm',  wind:'15km/h'},
+  winter:{temp:'22–28°C',humid:'70%',rain:'2–8mm',   wind:'12km/h'},
+};
+
+// ── STATE ────────────────────────────────────────────────────────
+let zoneRisk    = {};  // zoneId -> 0..4
+let selectedZone= null;
+let heatmapOn   = false;
+let layers      = {risk:true,flood:false,infra:false,labels:true,water:true};
+let predicted   = false;
+let responding  = false;
+let unitStatuses= {};
+let activeUnits = []; // moving unit objects on canvas
+let animFrame   = null;
+let currentDisaster = null;
+
+const canvas = document.getElementById('map-canvas');
+const ctx    = canvas.getContext('2d');
+
+// ── INIT ─────────────────────────────────────────────────────────
+function init() {
+  ZONES.forEach(z => { zoneRisk[z.id] = 0; });
+  buildZoneList();
+  buildUnitTable();
+  buildTimeline();
+  setWeather();
+  document.getElementById('season-badge').textContent = SEASON_NAMES[SEASON];
+  document.getElementById('monsoon-stat').textContent = SEASON_NAMES[SEASON].toUpperCase();
+
+  resizeCanvas();
+  window.addEventListener('resize', () => { resizeCanvas(); render(); });
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('click', onCanvasClick);
+
+  // layer toggles
+  document.querySelectorAll('.layer-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const l = btn.dataset.layer;
+      layers[l] = !layers[l];
+      btn.classList.toggle('active', layers[l]);
+      render();
+    });
+  });
+
+  render();
+  updateClock();
+  setInterval(updateClock, 1000);
+  setInterval(tickWeather, 5000);
+  log('System online. Monitoring Chennai Metropolitan Area.', 'ok');
+  log(`Season: ${SEASON_NAMES[SEASON]}. Flood-prone zones highlighted.`,'');
+  log('Historical note: 2015 Chennai floods inundated Velachery, Adyar, Pallikaranai.','');
+
+  requestAnimationFrame(animate);
+}
+
+// ── CANVAS ───────────────────────────────────────────────────────
+function resizeCanvas() {
+  const wrap = document.getElementById('map-canvas-wrap');
+  canvas.width  = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+}
+
+function cx(px) { return px * canvas.width; }
+function cy(py) { return py * canvas.height; }
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // background – subtle grid
+  ctx.fillStyle = '#070b14';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  drawGrid();
+
+  if (layers.water)  drawWaterBodies();
+  drawRoads();
+  drawZones();
+  if (layers.labels) drawLabels();
+  drawUnits();
+}
+
+function drawGrid() {
+  ctx.strokeStyle = 'rgba(26,39,64,.35)';
+  ctx.lineWidth   = .5;
+  const step = 40;
+  for (let x = 0; x < canvas.width; x += step) {
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += step) {
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke();
+  }
+}
+
+function drawWaterBodies() {
+  WATER_BODIES.forEach(wb => {
+    ctx.beginPath();
+    ctx.moveTo(cx(wb.pts[0].x), cy(wb.pts[0].y));
+    wb.pts.forEach((p,i) => {
+      if (i===0) return;
+      if (wb.type==='marsh') {
+        ctx.lineTo(cx(p.x), cy(p.y));
+      } else {
+        const prev = wb.pts[i-1];
+        const mx = (cx(prev.x)+cx(p.x))/2;
+        const my = (cy(prev.y)+cy(p.y))/2;
+        ctx.quadraticCurveTo(cx(prev.x),cy(prev.y),mx,my);
+      }
+    });
+    if (wb.type==='marsh') {
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(6,78,99,.45)';
+      ctx.fill();
+    }
+    ctx.strokeStyle = wb.color;
+    ctx.lineWidth   = wb.width;
+    ctx.globalAlpha = .8;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // glow
+    ctx.shadowColor = wb.color;
+    ctx.shadowBlur  = 8;
+    ctx.lineWidth   = 1;
+    ctx.stroke();
+    ctx.shadowBlur  = 0;
+  });
+}
+
+function drawRoads() {
+  ROADS.forEach(rd => {
+    ctx.beginPath();
+    ctx.moveTo(cx(rd.pts[0].x), cy(rd.pts[0].y));
+    rd.pts.forEach((p,i)=>{ if(i>0) ctx.lineTo(cx(p.x),cy(p.y)); });
+    ctx.strokeStyle = rd.color;
+    ctx.lineWidth   = rd.width;
+    ctx.globalAlpha = .5;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  });
+}
+
+const RISK_COLORS = [
+  '#15803d', // 0 safe
+  '#a16207', // 1 low
+  '#b45309', // 2 mod
+  '#b91c1c', // 3 high
+  '#7c2d12', // 4 crit
+];
+const RISK_GLOW = [
+  'rgba(21,128,61,.0)',
+  'rgba(161,98,7,.3)',
+  'rgba(180,83,9,.5)',
+  'rgba(185,28,28,.6)',
+  'rgba(124,45,18,.8)',
+];
+
+function drawZones() {
+  ZONES.forEach(z => {
+    const risk = zoneRisk[z.id] || 0;
+    const R = Math.min(canvas.width, canvas.height) * (heatmapOn ? .07 : .055);
+
+    // heat glow if heatmap
+    if (heatmapOn && risk > 0) {
+      const grad = ctx.createRadialGradient(cx(z.x),cy(z.y),R*.2,cx(z.x),cy(z.y),R*1.8);
+      grad.addColorStop(0, RISK_GLOW[risk]);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx(z.x),cy(z.y),R*1.8,0,Math.PI*2);
+      ctx.fill();
+    }
+
+    // zone circle
+    ctx.beginPath();
+    ctx.arc(cx(z.x), cy(z.y), R, 0, Math.PI*2);
+
+    const alpha = layers.risk ? (risk>0?'.85':'.5') : '.25';
+    ctx.fillStyle = RISK_COLORS[risk] + (risk===0?'80':'cc');
+    ctx.fill();
+
+    // border
+    ctx.strokeStyle = selectedZone===z.id ? '#38bdf8' : (risk>2?'#ef4444':'rgba(255,255,255,.12)');
+    ctx.lineWidth   = selectedZone===z.id ? 2.5 : 1;
+    ctx.stroke();
+
+    // glow for high/crit
+    if (risk >= 3) {
+      ctx.shadowColor = RISK_COLORS[risk];
+      ctx.shadowBlur  = 16;
+      ctx.stroke();
+      ctx.shadowBlur  = 0;
+    }
+
+    // flood depth layer
+    if (layers.flood && z.fp > .5) {
+      ctx.fillStyle = `rgba(29,78,216,${(z.fp-.5)*.6})`;
+      ctx.beginPath();
+      ctx.arc(cx(z.x),cy(z.y),R*.7,0,Math.PI*2);
+      ctx.fill();
+    }
+  });
+}
+
+function drawLabels() {
+  ZONES.forEach(z => {
+    const R   = Math.min(canvas.width,canvas.height)*.055;
+    const risk= zoneRisk[z.id]||0;
+    ctx.font      = `${Math.max(8,R*.55)}px Times New Roman`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = risk>=3?'#fca5a5':risk>=2?'#fdba74':'rgba(255,255,255,.7)';
+    // wrap long names
+    const parts = z.name.split(' / ');
+    parts.forEach((part,i)=>{
+      ctx.fillText(part, cx(z.x), cy(z.y)+(i-(parts.length-1)/2)*R*.65);
+    });
+  });
+}
+
+function drawUnits() {
+  activeUnits.forEach(u => {
+    ctx.font = '16px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = '#fff';
+    ctx.shadowBlur  = 6;
+    ctx.fillText(u.emoji, u.cx, u.cy);
+    ctx.shadowBlur  = 0;
+  });
+}
+
+// ── ANIMATION LOOP ───────────────────────────────────────────────
+function animate() {
+  let dirty = false;
+  activeUnits.forEach(u => {
+    if (!u.path || u.step >= u.path.length) return;
+    const target = u.path[u.step];
+    const tx = cx(target.x), ty = cy(target.y);
+    const dx = tx - u.cx, dy = ty - u.cy;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    if (dist < 2) {
+      u.step++;
+    } else {
+      const speed = 1.5;
+      u.cx += (dx/dist)*speed;
+      u.cy += (dy/dist)*speed;
+      dirty = true;
+    }
+  });
+  // remove arrived
+  activeUnits = activeUnits.filter(u => !u.path||u.step<u.path.length||u._keep);
+
+  if (dirty || activeUnits.length) render();
+  requestAnimationFrame(animate);
+}
+
+// ── CANVAS INTERACTION ───────────────────────────────────────────
+function getZoneAt(mx, my) {
+  const R = Math.min(canvas.width,canvas.height)*.055;
+  return ZONES.find(z => {
+    const dx = cx(z.x)-mx, dy = cy(z.y)-my;
+    return Math.sqrt(dx*dx+dy*dy) < R;
+  });
+}
+
+function onMouseMove(e) {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const z  = getZoneAt(mx, my);
+  const tt = document.getElementById('zone-tooltip');
+  if (z) {
+    document.getElementById('tt-name').textContent  = z.name;
+    document.getElementById('tt-risk').textContent  = ['Safe','Low','Moderate','High','Critical'][zoneRisk[z.id]||0];
+    document.getElementById('tt-flood').textContent = z.fp>0.7?'High':z.fp>0.4?'Moderate':'Low';
+    document.getElementById('tt-pop').textContent   = (z.pop/1000).toFixed(0)+'K residents';
+    document.getElementById('tt-elev').textContent  = z.elev+' m ASL';
+    document.getElementById('tt-hosp').textContent  = z.hosp;
+    // position tooltip
+    let tx = e.clientX + 14, ty = e.clientY - 10;
+    const tRect = tt.getBoundingClientRect();
+    if (tx + 200 > window.innerWidth)  tx = e.clientX - 210;
+    if (ty + 150 > window.innerHeight) ty = e.clientY - 140;
+    tt.style.left = tx+'px'; tt.style.top = ty+'px';
+    tt.classList.add('show');
+    canvas.style.cursor = 'pointer';
+  } else {
+    tt.classList.remove('show');
+    canvas.style.cursor = 'default';
+  }
+}
+
+function onCanvasClick(e) {
+  const rect = canvas.getBoundingClientRect();
+  const z = getZoneAt(e.clientX-rect.left, e.clientY-rect.top);
+  if (z) selectZone(z.id);
+}
+
+function selectZone(id) {
+  selectedZone = id;
+  document.querySelectorAll('.zone-item').forEach(el => {
+    el.classList.toggle('selected', el.dataset.id===id);
+  });
+  render();
+  const z = ZONES.find(z=>z.id===id);
+  log(`Selected: ${z.name} — Flood prone: ${Math.round(z.fp*100)}% — Elevation: ${z.elev}m`,'');
+}
+
+// ── ZONE LIST ────────────────────────────────────────────────────
+function buildZoneList() {
+  const ul = document.getElementById('zone-list');
+  ul.innerHTML = '';
+  ZONES.forEach(z => {
+    const li = document.createElement('div');
+    li.className = 'zone-item';
+    li.dataset.id = z.id;
+    li.innerHTML = `
+      <div class="zone-dot" style="background:${RISK_COLORS[z.base]}"></div>
+      <span class="zone-name">${z.name}</span>
+      <span class="zone-risk-badge rb-${['safe','low','mod','high','crit'][z.base]}">${['SAFE','LOW','MOD','HIGH','CRIT'][z.base]}</span>
+    `;
+    li.addEventListener('click', ()=>selectZone(z.id));
+    ul.appendChild(li);
+  });
+}
+
+function updateZoneList() {
+  document.querySelectorAll('.zone-item').forEach(el => {
+    const id  = el.dataset.id;
+    const r   = zoneRisk[id]||0;
+    const dot = el.querySelector('.zone-dot');
+    const badge = el.querySelector('.zone-risk-badge');
+    dot.style.background = RISK_COLORS[r];
+    badge.className = `zone-risk-badge rb-${['safe','low','mod','high','crit'][r]}`;
+    badge.textContent = ['SAFE','LOW','MOD','HIGH','CRIT'][r];
+  });
+}
+
+// ── UNIT TABLE ───────────────────────────────────────────────────
+function buildUnitTable() {
+  RESPONSE_UNITS.forEach(u => { unitStatuses[u.id] = 'standby'; });
+  renderUnitTable();
+}
+
+function renderUnitTable() {
+  const tbody = document.getElementById('unit-tbody');
+  tbody.innerHTML = '';
+  RESPONSE_UNITS.forEach(u => {
+    const st = unitStatuses[u.id];
+    const stClass = {standby:'us-standby',deployed:'us-deployed',enroute:'us-enroute',arrived:'us-arrived'}[st];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${u.emoji} ${u.name}</td>
+      <td>${u.agency}</td>
+      <td><span class="unit-status ${stClass}">${st}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── TIMELINE ────────────────────────────────────────────────────
+const TIMELINE_STEPS = [
+  'Satellite data ingested',
+  'IMD rainfall radar processed',
+  'River gauge levels checked',
+  'ML model inference run',
+  'Risk zones identified',
+  'Alert thresholds evaluated',
+  'Response plan generated',
+];
+function buildTimeline() {
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+  TIMELINE_STEPS.forEach((s,i) => {
+    const div = document.createElement('div');
+    div.className = 'tl-item';
+    div.id = `tl-${i}`;
+    div.innerHTML = `<span class="tl-time">T+${i*8}s</span><span class="tl-text">${s}</span>`;
+    tl.appendChild(div);
+  });
+}
+
+async function runTimeline() {
+  for (let i=0;i<TIMELINE_STEPS.length;i++) {
+    document.getElementById(`tl-${i}`).className='tl-item active';
+    await sleep(300);
+    document.getElementById(`tl-${i}`).className='tl-item done';
+  }
+}
+
+// ── WEATHER ─────────────────────────────────────────────────────
+function setWeather() {
+  const w = WEATHER_BY_SEASON[SEASON];
+  document.getElementById('w-temp').textContent  = w.temp.split('–')[1]||w.temp;
+  document.getElementById('w-humid').textContent = w.humid;
+  document.getElementById('w-rain').textContent  = w.rain.split('–')[0]+'mm';
+  document.getElementById('w-wind').textContent  = w.wind;
+  document.getElementById('rain-stat').textContent = `RAINFALL: ${w.rain.split('–')[0]}mm/day`;
+}
+
+function tickWeather() {
+  // Simulate small live fluctuations
+  const base = WEATHER_BY_SEASON[SEASON];
+  const r = n => Math.round(n + (Math.random()-.5)*4);
+  const parseFirst = s => parseInt(s);
+  document.getElementById('w-temp').textContent  = r(parseFirst(base.temp))+'°C';
+  document.getElementById('w-humid').textContent = clamp(r(parseFirst(base.humid)),40,99)+'%';
+  if (predicted) {
+    const rain = clamp(r(parseFirst(base.rain))*3,5,200);
+    document.getElementById('w-rain').textContent = rain+'mm';
+    document.getElementById('rain-stat').textContent = `RAINFALL: ${rain}mm/day`;
+  }
+}
+
+// ── AI PREDICTION ────────────────────────────────────────────────
+async function runPrediction() {
+  document.getElementById('btn-predict').disabled = true;
+  document.getElementById('btn-respond').disabled = true;
+  predicted = false;
+
+  // Scan animation
+  await scanAnimation();
+
+  // Pick disaster (weighted by season)
+  const weights = DISASTERS.map(d => d.seasonBoost[SEASON]||1);
+  const total   = weights.reduce((a,b)=>a+b,0);
+  let r = Math.random()*total;
+  let disaster;
+  for (let i=0;i<DISASTERS.length;i++) {
+    r -= weights[i];
+    if (r<=0) { disaster=DISASTERS[i]; break; }
+  }
+  disaster = disaster || DISASTERS[0];
+  currentDisaster = disaster;
+
+  log(`AI engine: analysing ${SEASON_NAMES[SEASON]} conditions…`,'');
+
+  // Run timeline
+  runTimeline();
+
+  // Build risk map based on disaster + zone flood-prone scores
+  ZONES.forEach(z => {
+    const isAffected = disaster.affectedZones.includes(z.id);
+    const baseBoost  = disaster.seasonBoost[SEASON]||1;
+    let risk = 0;
+
+    if (isAffected) {
+      // Core affected zones get higher risk
+      const roll = Math.random();
+      if (roll < z.fp * baseBoost * .7) risk = 4;
+      else if (roll < z.fp * baseBoost * .9) risk = 3;
+      else risk = 2;
+    } else {
+      // Surrounding zones
+      const roll = Math.random();
+      if (roll < z.fp * baseBoost * .4) risk = 2;
+      else if (roll < z.fp * baseBoost * .6) risk = 1;
+      else risk = 0;
+    }
+    zoneRisk[z.id] = clamp(risk, 0, 4);
+  });
+
+  const prob    = Math.round(55 + disaster.seasonBoost[SEASON]*15 + Math.random()*15);
+  const crit    = Object.values(zoneRisk).filter(v=>v===4).length;
+  const high    = Object.values(zoneRisk).filter(v=>v===3).length;
+  const mod     = Object.values(zoneRisk).filter(v=>v===2).length;
+  const affPop  = ZONES.filter(z=>zoneRisk[z.id]>=2).reduce((a,z)=>a+z.pop,0);
+  const riskIdx = clamp(Math.round((crit*4+high*3+mod*2)/(ZONES.length*4)*100),0,100);
+
+  // Animate render
+  await sleep(400);
+  render();
+  updateZoneList();
+
+  // Update UI
+  document.getElementById('d-type').textContent   = `${disaster.icon} ${disaster.name}`;
+  document.getElementById('d-prob').textContent   = prob+'%';
+  document.getElementById('d-season').textContent = `${disaster.seasonBoost[SEASON].toFixed(1)}× (${SEASON_NAMES[SEASON]})`;
+  document.getElementById('d-crit').textContent   = crit;
+  document.getElementById('d-high').textContent   = high;
+  document.getElementById('d-mod').textContent    = mod;
+  document.getElementById('d-pop').textContent    = (affPop/100000).toFixed(1)+' Lakh residents';
+
+  const fill    = document.getElementById('prog-fill');
+  document.getElementById('prog-pct').textContent = riskIdx+'%';
+  fill.style.width = riskIdx+'%';
+  fill.className = `prog-fill ${riskIdx>75?'crit':riskIdx>55?'hi':riskIdx>30?'mod':'safe'}`;
+
+  // Alert
+  let sev, alertClass, msg;
+  if (riskIdx>70) {
+    sev='CRITICAL ALERT'; alertClass='crit';
+    msg=`${disaster.name} CRITICAL. ${crit} zones at maximum risk. Immediate evacuation of ${(affPop/100000).toFixed(1)} lakh residents required. All response units activated. NDRF and Army assistance sought.`;
+  } else if (riskIdx>50) {
+    sev='HIGH ALERT'; alertClass='high';
+    msg=`${disaster.name} detected at HIGH severity. ${high} high-risk zones identified. Pre-emptive evacuation of low-lying areas including Velachery, Adyar, Pallikaranai recommended.`;
+  } else if (riskIdx>30) {
+    sev='MODERATE ALERT'; alertClass='mod';
+    msg=`${disaster.name} warning. ${mod} moderate zones flagged. Advisory issued for flood-prone areas. SDRF teams placed on standby. Monitor IMD updates.`;
+  } else {
+    sev='LOW ALERT'; alertClass='low';
+    msg=`Low-level ${disaster.name} indicators detected. Routine monitoring elevated. GCC control room on alert. No immediate evacuation required.`;
+  }
+  setAlert(alertClass, sev, msg);
+  setStatus(riskIdx>50);
+
+  log(`Prediction: ${disaster.name} — ${prob}% probability — Risk Index: ${riskIdx}%`, riskIdx>60?'crit':riskIdx>30?'warn':'');
+  log(`${crit} critical, ${high} high-risk, ${mod} moderate zones identified`, crit>0?'crit':'warn');
+  log(`Estimated ${(affPop/100000).toFixed(1)} lakh residents potentially affected`, '');
+  log(disaster.desc,'');
+
+  document.getElementById('btn-respond').disabled = false;
+  predicted = true;
+
+  // Update weather to reflect disaster conditions
+  if (disaster.id==='flood'||disaster.id==='cyclone') {
+    document.getElementById('w-rain').textContent = Math.round(80+Math.random()*80)+'mm';
+    document.getElementById('w-wind').textContent = Math.round(40+Math.random()*60)+'km/h';
+  }
+}
+
+// ── MONSOON SURGE ────────────────────────────────────────────────
+async function monsoonsurge() {
+  log('Simulating Northeast Monsoon surge conditions…','warn');
+  // Force all flood-prone zones to high risk
+  ZONES.forEach(z => {
+    if (z.fp > .8)      zoneRisk[z.id] = 4;
+    else if (z.fp>.5)   zoneRisk[z.id] = 3;
+    else if (z.fp>.3)   zoneRisk[z.id] = 2;
+    else                zoneRisk[z.id] = 1;
+  });
+  render(); updateZoneList();
+
+  const sev = DISASTERS[0];
+  currentDisaster = sev;
+  document.getElementById('d-type').textContent = `${sev.icon} ${sev.name}`;
+  document.getElementById('d-prob').textContent = '94%';
+  document.getElementById('d-season').textContent = '1.6× (NE Monsoon)';
+  document.getElementById('d-crit').textContent = ZONES.filter(z=>zoneRisk[z.id]===4).length;
+  document.getElementById('d-high').textContent = ZONES.filter(z=>zoneRisk[z.id]===3).length;
+  document.getElementById('d-mod').textContent  = ZONES.filter(z=>zoneRisk[z.id]===2).length;
+  document.getElementById('prog-fill').style.width='92%';
+  document.getElementById('prog-fill').className='prog-fill crit';
+  document.getElementById('prog-pct').textContent='92%';
+
+  setAlert('crit','CRITICAL — MONSOON SURGE',
+    '2015-level flood scenario activated. Pallikaranai, Velachery, Adyar, Kotturpuram critically flooded. All available NDRF, SDRF, Navy rescue teams deployed. Red alert across Chennai district.');
+  setStatus(true);
+
+  document.getElementById('w-temp').textContent  = '28°C';
+  document.getElementById('w-rain').textContent  = '160mm';
+  document.getElementById('w-wind').textContent  = '45km/h';
+  document.getElementById('w-humid').textContent = '97%';
+
+  log('MONSOON SURGE: 160mm rainfall simulated — 2015 flood scenario','crit');
+  log('Pallikaranai Marsh overflow imminent — Velachery inundation projected','crit');
+  log('Adyar River at 0.8m above danger mark — downstream zones at critical risk','crit');
+
+  predicted = true;
+  document.getElementById('btn-respond').disabled = false;
+}
+
+// ── RESPONSE SIMULATION ──────────────────────────────────────────
+async function deployResponse() {
+  if (responding || !predicted) return;
+  responding = true;
+  document.getElementById('btn-respond').disabled = true;
+
+  const critZones = ZONES.filter(z=>zoneRisk[z.id]>=3);
+  if (!critZones.length) {
+    log('No critical zones — deploying to high-risk areas','warn');
+  }
+  log(`Deploying ${RESPONSE_UNITS.length} response units to ${critZones.length} critical zones…`,'warn');
+
+  // Assign units to targets
+  const assignments = [
+    {unit:RESPONSE_UNITS[0], target:ZONES.find(z=>z.id==='velachery')||critZones[0]},
+    {unit:RESPONSE_UNITS[1], target:ZONES.find(z=>z.id==='tambaram')||critZones[1%critZones.length]||critZones[0]},
+    {unit:RESPONSE_UNITS[2], target:ZONES.find(z=>z.id==='pallikaranai')||critZones[0]},
+    {unit:RESPONSE_UNITS[3], target:ZONES.find(z=>z.id==='adyar')||critZones[0]},
+    {unit:RESPONSE_UNITS[4], target:critZones[0]||ZONES[0]},
+    {unit:RESPONSE_UNITS[5], target:critZones[1%Math.max(1,critZones.length)]||ZONES[0]},
+    {unit:RESPONSE_UNITS[6], target:critZones[2%Math.max(1,critZones.length)]||ZONES[0]},
+    {unit:RESPONSE_UNITS[7], target:ZONES.find(z=>z.id==='kotturpuram')||critZones[0]},
+  ];
+
+  // Origin points (off-screen or nearby)
+  const origins = [
+    {x:.08,y:.2},  // Avadi camp
+    {x:.2, y:.88}, // Tambaram camp
+    {x:.08,y:.2},  // Koyambedu
+    {x:.18,y:.22}, // Anna Nagar station
+    {x:.33,y:.25}, // Egmore GH
+    {x:.28,y:.35}, // T. Nagar Apollo
+    {x:.3, y:.1},  // Airport
+    {x:.47,y:.22}, // Royapuram port
+  ];
+
+  assignments.forEach((a,i) => {
+    if (!a.target) return;
+    setTimeout(()=>{
+      unitStatuses[a.unit.id] = 'enroute';
+      renderUnitTable();
+
+      const path = buildPath(origins[i], {x:a.target.x, y:a.target.y}, 12);
+      activeUnits.push({
+        emoji: a.unit.emoji,
+        cx: cx(origins[i].x),
+        cy: cy(origins[i].y),
+        path: path.map(p=>({x:p.x,y:p.y})),
+        step: 0,
+        _unitId: a.unit.id,
+        _targetName: a.target.name,
+      });
+      log(`${a.unit.emoji} ${a.unit.name} en route to ${a.target.name}`, 'warn');
+
+      // Arrive
+      const travelMs = path.length * 50 + 2000;
+      setTimeout(()=>{
+        unitStatuses[a.unit.id] = 'arrived';
+        renderUnitTable();
+        log(`${a.unit.emoji} ${a.unit.name} arrived at ${a.target.name}`, 'ok');
+      }, travelMs);
+
+    }, i * 700);
+  });
+
+  document.getElementById('d-units').textContent = RESPONSE_UNITS.length;
+  setTimeout(()=>{ responding=false; },12000);
+}
+
+/** Build a waypoint path between two points with slight curve */
+function buildPath(from, to, steps) {
+  const path = [];
+  for (let i=0;i<=steps;i++) {
+    const t = i/steps;
+    // slight curve
+    const mx = (from.x+to.x)/2 + (Math.random()-.5)*.08;
+    const my = (from.y+to.y)/2 + (Math.random()-.5)*.08;
+    const x = t<.5 ? lerp(from.x,mx,t*2) : lerp(mx,to.x,(t-.5)*2);
+    const y = t<.5 ? lerp(from.y,my,t*2) : lerp(my,to.y,(t-.5)*2);
+    path.push({x,y});
+  }
+  return path;
+}
+function lerp(a,b,t){return a+(b-a)*t}
+
+// ── SCAN ANIMATION ──────────────────────────────────────────────
+async function scanAnimation() {
+  const sl = document.getElementById('scan-line');
+  sl.style.transition = 'none';
+  sl.style.top = '0px';
+  sl.style.opacity = '1';
+  const h = document.getElementById('map-canvas-wrap').clientHeight;
+  await sleep(50);
+  sl.style.transition = `top 1.2s linear`;
+  sl.style.top = h+'px';
+  await sleep(1300);
+  sl.style.opacity = '0';
+}
+
+// ── HEATMAP ──────────────────────────────────────────────────────
+function toggleHeatmap() {
+  heatmapOn = !heatmapOn;
+  document.getElementById('btn-heatmap').innerHTML =
+    `<span class="btn-icon">🌡</span> ${heatmapOn?'Disable':'Toggle'} Heatmap`;
+  render();
+  log(`Heatmap ${heatmapOn?'enabled':'disabled'}`,'');
+}
+
+// ── RESET ────────────────────────────────────────────────────────
+function resetAll() {
+  ZONES.forEach(z=>{ zoneRisk[z.id]=0; });
+  RESPONSE_UNITS.forEach(u=>{ unitStatuses[u.id]='standby'; });
+  activeUnits=[];
+  predicted=false; responding=false; heatmapOn=false; currentDisaster=null;
+  selectedZone=null;
+  document.getElementById('btn-predict').disabled=false;
+  document.getElementById('btn-respond').disabled=true;
+  document.getElementById('btn-heatmap').innerHTML='<span class="btn-icon">🌡</span> Toggle Heatmap';
+
+  document.getElementById('d-type').textContent='—';
+  document.getElementById('d-prob').textContent='—';
+  document.getElementById('d-season').textContent='—';
+  document.getElementById('d-crit').textContent='0';
+  document.getElementById('d-high').textContent='0';
+  document.getElementById('d-mod').textContent='0';
+  document.getElementById('d-pop').textContent='—';
+  document.getElementById('prog-fill').style.width='0%';
+  document.getElementById('prog-pct').textContent='0%';
+  document.getElementById('d-units').textContent='0';
+
+  setAlert('','STANDBY','No active prediction. Press Run AI Prediction to analyse current conditions.');
+  setStatus(false);
+  renderUnitTable();
+  buildTimeline();
+  updateZoneList();
+  setWeather();
+  render();
+  log('System reset. All zones cleared.','ok');
+}
+
+// ── UI HELPERS ───────────────────────────────────────────────────
+function setAlert(cls, sev, msg) {
+  document.getElementById('alert-frame').className = `alert-frame ${cls}`;
+  document.getElementById('alert-sev').className   = `alert-sev ${cls}`;
+  document.getElementById('alert-sev').textContent = sev;
+  document.getElementById('alert-msg').textContent = msg;
+}
+
+function setStatus(warn) {
+  const dot = document.getElementById('sys-dot');
+  dot.className = warn ? 'dot red' : 'dot green';
+  document.getElementById('sys-status').textContent = warn ? 'ACTIVE ALERT' : 'SYSTEM NOMINAL';
+}
+
+function log(msg, type='') {
+  const el  = document.getElementById('event-log');
+  const div = document.createElement('div');
+  div.className='log-entry';
+  div.innerHTML=`<span class="lt">${nowStr()}</span><span class="lm ${type}">${msg}</span>`;
+  el.prepend(div);
+  while(el.children.length>60) el.removeChild(el.lastChild);
+}
+
+function updateClock() {
+  const d=new Date();
+  document.getElementById('clock').textContent=d.toLocaleTimeString('en-IN',{hour12:false});
+  document.getElementById('footer-date').textContent=d.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+}
+
+// ── UTILS ────────────────────────────────────────────────────────
+const sleep   = ms => new Promise(r=>setTimeout(r,ms));
+const clamp   = (v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function nowStr(){
+  const d=new Date();
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function pad(n){return String(n).padStart(2,'0')}
+
+// ── EVENT BINDINGS ───────────────────────────────────────────────
+document.getElementById('btn-predict').addEventListener('click', runPrediction);
+document.getElementById('btn-respond').addEventListener('click', deployResponse);
+document.getElementById('btn-monsoon').addEventListener('click', monsoonsurge);
+document.getElementById('btn-heatmap').addEventListener('click', toggleHeatmap);
+document.getElementById('btn-reset').addEventListener('click',   resetAll);
+
+// ── START ────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
